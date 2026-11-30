@@ -39,7 +39,7 @@ curl -s "http://localhost:8090/admin/calls?last=10"
 
 ## Causa raiz em `app/`
 
-[`app/assistant/prompt.py`](file:///home/bernardo/src/fullcycle/desafio-arquitetura-era-ia-2/app/assistant/prompt.py#L66-L68) coloca o timestamp variável `datetime.now(BRT).isoformat()` (que muda a cada microssegundo) na **primeira linha** da mensagem `system`, antes do bloco estático `MANUAL`:
+[`app/assistant/prompt.py`](../../app/assistant/prompt.py#L66-L68) coloca o timestamp variável `datetime.now(BRT).isoformat()` (que muda a cada microssegundo) na **primeira linha** da mensagem `system`, antes do bloco estático `MANUAL`:
 
 ```python
 def system_prompt() -> str:
@@ -51,7 +51,7 @@ Como o prompt caching do provider exige match exato de prefixo com pelo menos 1.
 
 ## ADR da correção
 
-- [ADR 0003 — Estrutura de prompt com prefixo estático para prompt caching](file:///home/bernardo/src/fullcycle/desafio-arquitetura-era-ia-2/docs/adr/0003-prompt-static-prefix-caching.md)
+- [ADR 0003 — Estrutura de prompt com prefixo estático para prompt caching](../adr/0003-prompt-static-prefix-caching.md)
 
 ## Cobertura na suíte `evals/`
 

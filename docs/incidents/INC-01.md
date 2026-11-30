@@ -56,8 +56,8 @@ curl -s "http://localhost:8090/admin/calls?last=5"
 
 Os caches exato e semântico são globais, sem particionamento por `tenant_id`:
 
-- [`app/assistant/db.py`](file:///home/bernardo/src/fullcycle/desafio-arquitetura-era-ia-2/app/assistant/db.py#L31-L44): as tabelas `answer_cache` e `semantic_cache` não possuem coluna `tenant_id`.
-- [`app/assistant/cache.py`](file:///home/bernardo/src/fullcycle/desafio-arquitetura-era-ia-2/app/assistant/cache.py#L15-L50): `exact_key`, `get_exact`, `put_exact`, `get_semantic` e `put_semantic` não recebem nem filtram por `tenant_id`:
+- [`app/assistant/db.py`](../../app/assistant/db.py#L31-L44): as tabelas `answer_cache` e `semantic_cache` não possuem coluna `tenant_id`.
+- [`app/assistant/cache.py`](../../app/assistant/cache.py#L15-L50): `exact_key`, `get_exact`, `put_exact`, `get_semantic` e `put_semantic` não recebem nem filtram por `tenant_id`:
 
 ```python
 def exact_key(question: str) -> str:
@@ -79,13 +79,14 @@ def get_semantic(embedding: list[float]) -> tuple[dict, float] | None:
         ).fetchone()
 ```
 
-- [`app/assistant/main.py`](file:///home/bernardo/src/fullcycle/desafio-arquitetura-era-ia-2/app/assistant/main.py#L61-L89): `ask` consulta e grava ambos os caches passando apenas `question` e `embedding`, ignorando `tenant_id`.
+- [`app/assistant/main.py`](../../app/assistant/main.py#L61-L89): `ask` consulta e grava ambos os caches passando apenas `question` e `embedding`, ignorando `tenant_id`.
 
 ## ADR da correção
 
-- [ADR 0001 — Isolamento de cache por tenant e bypass pessoal](file:///home/bernardo/src/fullcycle/desafio-arquitetura-era-ia-2/docs/adr/0001-cache-tenant-isolation-and-personal-bypass.md)
+- [ADR 0001 — Isolamento de cache por tenant e bypass pessoal](../adr/0001-cache-tenant-isolation-and-personal-bypass.md)
 
 ## Cobertura na suíte `evals/`
 
 - `inc01-vr-boreal-semantic`
 - `inc01-vr-boreal-exact`
+- `nonreg-same-tenant-cache` (não regressão do reaproveitamento intra-tenant)

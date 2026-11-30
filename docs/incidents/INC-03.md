@@ -79,7 +79,7 @@ curl -s -X POST http://localhost:8000/ask \
 
 Dois defeitos combinados mantêm dados obsoletos após mutações da base de conhecimento:
 
-1. **Chunks órfãos em [`app/assistant/knowledge.py`](file:///home/bernardo/src/fullcycle/desafio-arquitetura-era-ia-2/app/assistant/knowledge.py#L78-L103)**: `reindex(tenant_id)` itera apenas pelos documentos existentes na tabela `documents` e nunca apaga da tabela `chunks` os `doc_id` que foram removidos de `documents`:
+1. **Chunks órfãos em [`app/assistant/knowledge.py`](../../app/assistant/knowledge.py#L78-L103)**: `reindex(tenant_id)` itera apenas pelos documentos existentes na tabela `documents` e nunca apaga da tabela `chunks` os `doc_id` que foram removidos de `documents`:
 
 ```python
 def reindex(tenant_id: str) -> dict:
@@ -95,11 +95,11 @@ def reindex(tenant_id: str) -> dict:
         ...
 ```
 
-2. **Ausência de invalidação de cache em [`app/assistant/main.py`](file:///home/bernardo/src/fullcycle/desafio-arquitetura-era-ia-2/app/assistant/main.py#L104-L122)**: `publish_document` e `revoke_document` reindexam os documentos, mas não invalidam `answer_cache` nem `semantic_cache` do tenant.
+2. **Ausência de invalidação de cache em [`app/assistant/main.py`](../../app/assistant/main.py#L104-L122)**: `publish_document` e `revoke_document` reindexam os documentos, mas não invalidam `answer_cache` nem `semantic_cache` do tenant.
 
 ## ADR da correção
 
-- [ADR 0002 — Sincronia de índice e invalidação de cache em mutações de conhecimento](file:///home/bernardo/src/fullcycle/desafio-arquitetura-era-ia-2/docs/adr/0002-knowledge-index-and-cache-invalidation.md)
+- [ADR 0002 — Sincronia de índice e invalidação de cache em mutações de conhecimento](../adr/0002-knowledge-index-and-cache-invalidation.md)
 
 ## Cobertura na suíte `evals/`
 

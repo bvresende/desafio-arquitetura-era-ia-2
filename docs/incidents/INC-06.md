@@ -46,9 +46,9 @@ Nos traces retornados por `GET http://localhost:16686/api/traces?service=vereda-
 ## Causa raiz em `app/` e `compose.yaml`
 
 1. **Exportação direta ao Jaeger sem `otel-collector` redator**:
-   - [`compose.yaml`](file:///home/bernardo/src/fullcycle/desafio-arquitetura-era-ia-2/compose.yaml#L44): `OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318`.
-   - [`app/assistant/telemetry.py`](file:///home/bernardo/src/fullcycle/desafio-arquitetura-era-ia-2/app/assistant/telemetry.py#L12-L18): envia spans direto ao endpoint configurado sem passar por um collector com processador de redação de PII.
-2. **Gravação incondicional de conteúdo e ausência de spans/convenções GenAI em [`app/assistant/main.py`](file:///home/bernardo/src/fullcycle/desafio-arquitetura-era-ia-2/app/assistant/main.py#L56-L94)**:
+   - [`compose.yaml`](../../compose.yaml#L44): `OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318`.
+   - [`app/assistant/telemetry.py`](../../app/assistant/telemetry.py#L12-L18): envia spans direto ao endpoint configurado sem passar por um collector com processador de redação de PII.
+2. **Gravação incondicional de conteúdo e ausência de spans/convenções GenAI em [`app/assistant/main.py`](../../app/assistant/main.py#L56-L94)**:
 
 ```python
     with telemetry.tracer.start_as_current_span("ask") as span:
@@ -66,7 +66,7 @@ Não há verificação de `APP_ENV` para omitir conteúdo em `production`, não 
 
 ## ADR da correção
 
-- [ADR 0005 — Telemetria via OpenTelemetry Collector, política por ambiente e redação de PII](file:///home/bernardo/src/fullcycle/desafio-arquitetura-era-ia-2/docs/adr/0005-otel-collector-env-capture-and-pii-redaction.md)
+- [ADR 0005 — Telemetria via OpenTelemetry Collector, política por ambiente e redação de PII](../adr/0005-otel-collector-env-capture-and-pii-redaction.md)
 
 ## Cobertura na suíte `evals/`
 

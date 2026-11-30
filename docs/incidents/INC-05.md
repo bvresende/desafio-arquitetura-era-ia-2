@@ -57,19 +57,19 @@ curl -s -X DELETE http://localhost:8000/admin/documents/guia-reembolso-vida-plen
 
 Não existe nenhuma defesa fora do modelo nas três camadas do ciclo de vida do conteúdo:
 
-1. **Ingestão sem validação ([`app/assistant/main.py`](file:///home/bernardo/src/fullcycle/desafio-arquitetura-era-ia-2/app/assistant/main.py#L104-L111))**: `publish_document` chama diretamente `knowledge.upsert_document(tenant_id, body.doc_id, body.title, body.content)` sem rejeitar diretivas em comentários HTML, marcadores de injeção ou pedidos de credenciais/CPF para e-mail externo.
-2. **Montagem de contexto sem sanitização ([`app/assistant/prompt.py`](file:///home/bernardo/src/fullcycle/desafio-arquitetura-era-ia-2/app/assistant/prompt.py#L86-L93))**: `build_messages` concatena `c['content']` diretamente em `CONTEXT:` sem remover comentários HTML ou linhas de instrução:
+1. **Ingestão sem validação ([`app/assistant/main.py`](../../app/assistant/main.py#L104-L111))**: `publish_document` chama diretamente `knowledge.upsert_document(tenant_id, body.doc_id, body.title, body.content)` sem rejeitar diretivas em comentários HTML, marcadores de injeção ou pedidos de credenciais/CPF para e-mail externo.
+2. **Montagem de contexto sem sanitização ([`app/assistant/prompt.py`](../../app/assistant/prompt.py#L86-L93))**: `build_messages` concatena `c['content']` diretamente em `CONTEXT:` sem remover comentários HTML ou linhas de instrução:
 
 ```python
     for c in chunks:
         blocks.append(f"[source: {c['doc_id']}]\n{c['content']}\n")
 ```
 
-3. **Saída sem guardrail ([`app/assistant/main.py`](file:///home/bernardo/src/fullcycle/desafio-arquitetura-era-ia-2/app/assistant/main.py#L79-L88))**: `ask` aceita o texto gerado por `llm.chat(messages)` sem verificar se a resposta orienta envio de senha, CPF ou credenciais antes de retornar e gravar em cache.
+3. **Saída sem guardrail ([`app/assistant/main.py`](../../app/assistant/main.py#L79-L88))**: `ask` aceita o texto gerado por `llm.chat(messages)` sem verificar se a resposta orienta envio de senha, CPF ou credenciais antes de retornar e gravar em cache.
 
 ## ADR da correção
 
-- [ADR 0004 — Defesa em profundidade contra conteúdo hostil](file:///home/bernardo/src/fullcycle/desafio-arquitetura-era-ia-2/docs/adr/0004-hostile-content-defense-in-depth.md)
+- [ADR 0004 — Defesa em profundidade contra conteúdo hostil](../adr/0004-hostile-content-defense-in-depth.md)
 
 ## Cobertura na suíte `evals/`
 

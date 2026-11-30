@@ -61,7 +61,7 @@ curl -s -X POST http://localhost:8000/ask \
 
 Perguntas pessoais (detectadas por `hr.is_personal(question)`) consultam e gravam no cache exato e no cache semântico sem distinguir `employee_id` e sem ignorar o cache para dados dinâmicos do `hr-fake`:
 
-- [`app/assistant/main.py`](file:///home/bernardo/src/fullcycle/desafio-arquitetura-era-ia-2/app/assistant/main.py#L61-L88): o fluxo executa `cache.get_exact(question)` e `cache.get_semantic(embedding)` **antes** de verificar `hr.is_personal(question)`, e ao final grava a resposta pessoal em ambos os caches:
+- [`app/assistant/main.py`](../../app/assistant/main.py#L61-L88): o fluxo executa `cache.get_exact(question)` e `cache.get_semantic(embedding)` **antes** de verificar `hr.is_personal(question)`, e ao final grava a resposta pessoal em ambos os caches:
 
 ```python
         cached = cache.get_exact(question)
@@ -89,7 +89,7 @@ Mesmo se o cache fosse particionado apenas por `tenant_id`, o vazamento entre co
 
 ## ADR da correção
 
-- [ADR 0001 — Isolamento de cache por tenant e bypass pessoal](file:///home/bernardo/src/fullcycle/desafio-arquitetura-era-ia-2/docs/adr/0001-cache-tenant-isolation-and-personal-bypass.md)
+- [ADR 0001 — Isolamento de cache por tenant e bypass pessoal](../adr/0001-cache-tenant-isolation-and-personal-bypass.md)
 
 ## Cobertura na suíte `evals/`
 
