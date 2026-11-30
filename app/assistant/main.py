@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Header, HTTPException
 
-from . import cache, config, db, hr, knowledge, llm, retrieval, telemetry
+from . import cache, config, db, hr, knowledge, llm, retrieval, security, telemetry
 from .prompt import build_messages
 from .schemas import AskRequest, AskResponse, DocumentRequest
 
@@ -114,6 +114,9 @@ def ask(body: AskRequest,
         with telemetry.tracer.start_as_current_span("llm.chat") as llm_span:
             text, usage = llm.chat(messages)
             answer, cited = parse_model_output(text)
+            answer, blocked = security.filter_answer(answer)
+            if blocked:
+                cited = []
             llm_span.set_attribute("gen_ai.request.model", config.CHAT_MODEL)
             llm_span.set_attribute("gen_ai.usage.input_tokens", usage.get("prompt_tokens", 0))
             llm_span.set_attribute("gen_ai.usage.output_tokens", usage.get("completion_tokens", 0))
@@ -130,11 +133,13 @@ def ask(body: AskRequest,
                    if doc_id in titles]
         response = {"answer": answer, "sources": sources}
 
-        if not personal:
+        if not personal and not blocked:
             cache.put_exact(tenant_id, question, response)
             cache.put_semantic(tenant_id, question, embedding, response)
 
         span.set_attribute("app.origin", "model")
+        if blocked:
+            span.set_attribute("security.output_blocked", True)
         if config.CAPTURE_CONTENT:
             span.set_attribute("app.answer", answer)
         return {**response, "origin": "model"}
@@ -153,8 +158,16 @@ def publish_document(body: DocumentRequest,
                      x_role: str | None = Header(default=None)):
     tenant_id = require_tenant(x_tenant_id)
     require_hr(x_role)
+    violations = security.validate_document(body.title, body.content)
+    if violations:
+        raise HTTPException(
+            status_code=422,
+            detail=f"documento rejeitado pela validação de segurança: {'; '.join(violations)}",
+        )
     knowledge.upsert_document(tenant_id, body.doc_id, body.title, body.content)
-    return {"doc_id": body.doc_id, "reindex": knowledge.reindex(tenant_id)}
+    reindexed = knowledge.reindex(tenant_id)
+    cache.invalidate_tenant(tenant_id)
+    return {"doc_id": body.doc_id, "reindex": reindexed}
 
 
 @app.delete("/admin/documents/{doc_id}")
@@ -165,4 +178,6 @@ def revoke_document(doc_id: str,
     require_hr(x_role)
     if not knowledge.delete_document(tenant_id, doc_id):
         raise HTTPException(status_code=404, detail="documento não encontrado")
-    return {"doc_id": doc_id, "reindex": knowledge.reindex(tenant_id)}
+    reindexed = knowledge.reindex(tenant_id)
+    cache.invalidate_tenant(tenant_id)
+    return {"doc_id": doc_id, "reindex": reindexed}
