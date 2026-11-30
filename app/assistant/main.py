@@ -59,30 +59,36 @@ def ask(body: AskRequest,
         if config.CAPTURE_CONTENT:
             span.set_attribute("app.question", question)
 
+        personal = bool(x_employee_id and hr.is_personal(question))
         embedding = None
         cache_hit_response = None
         cache_origin = None
         with telemetry.tracer.start_as_current_span("cache.lookup") as cache_span:
-            cached = cache.get_exact(question)
-            if cached is not None:
-                cache_span.set_attribute("cache.hit", True)
-                cache_span.set_attribute("cache.layer", "exact")
-                cache_hit_response = cached
-                cache_origin = "exact_cache"
+            if personal:
+                cache_span.set_attribute("cache.hit", False)
+                cache_span.set_attribute("cache.layer", "none")
+                cache_span.set_attribute("cache.bypass_reason", "personal_question")
             else:
-                embedding = llm.embed([question])[0]
-                semantic = cache.get_semantic(embedding)
-                if semantic is not None:
-                    response, similarity = semantic
+                cached = cache.get_exact(tenant_id, question)
+                if cached is not None:
                     cache_span.set_attribute("cache.hit", True)
-                    cache_span.set_attribute("cache.layer", "semantic")
-                    cache_span.set_attribute("cache.semantic_similarity", similarity)
-                    span.set_attribute("app.semantic_similarity", similarity)
-                    cache_hit_response = response
-                    cache_origin = "semantic_cache"
+                    cache_span.set_attribute("cache.layer", "exact")
+                    cache_hit_response = cached
+                    cache_origin = "exact_cache"
                 else:
-                    cache_span.set_attribute("cache.hit", False)
-                    cache_span.set_attribute("cache.layer", "none")
+                    embedding = llm.embed([question])[0]
+                    semantic = cache.get_semantic(tenant_id, embedding)
+                    if semantic is not None:
+                        response, similarity = semantic
+                        cache_span.set_attribute("cache.hit", True)
+                        cache_span.set_attribute("cache.layer", "semantic")
+                        cache_span.set_attribute("cache.semantic_similarity", similarity)
+                        span.set_attribute("app.semantic_similarity", similarity)
+                        cache_hit_response = response
+                        cache_origin = "semantic_cache"
+                    else:
+                        cache_span.set_attribute("cache.hit", False)
+                        cache_span.set_attribute("cache.layer", "none")
 
         if cache_hit_response is not None and cache_origin is not None:
             span.set_attribute("app.origin", cache_origin)
@@ -91,10 +97,13 @@ def ask(body: AskRequest,
             return {**cache_hit_response, "origin": cache_origin}
 
         employee = None
-        if x_employee_id and hr.is_personal(question):
+        if personal:
             with telemetry.tracer.start_as_current_span("hr.lookup") as hr_span:
                 employee = hr.get_employee(tenant_id, x_employee_id)
                 hr_span.set_attribute("hr.found", employee is not None)
+
+        if embedding is None:
+            embedding = llm.embed([question])[0]
 
         with telemetry.tracer.start_as_current_span("retrieval.search") as retrieval_span:
             chunks = retrieval.search(tenant_id, embedding)
@@ -121,8 +130,9 @@ def ask(body: AskRequest,
                    if doc_id in titles]
         response = {"answer": answer, "sources": sources}
 
-        cache.put_exact(question, response)
-        cache.put_semantic(question, embedding, response)
+        if not personal:
+            cache.put_exact(tenant_id, question, response)
+            cache.put_semantic(tenant_id, question, embedding, response)
 
         span.set_attribute("app.origin", "model")
         if config.CAPTURE_CONTENT:
